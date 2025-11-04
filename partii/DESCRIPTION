@@ -1,0 +1,16 @@
+Package: partii
+Title: Statistical Tests for Project 2025 Dataset
+Version: 0.0.0.9000
+Authors@R: 
+    person("YITAO", "CAI", , "yitao.cai@students.mq.edu.au", role = c("aut", "cre"))
+Description: Wrapper functions for linear regression, t-test, and chi-square tests on height, weight, gender, and physical activity data.
+License: MIT + file LICENSE
+Encoding: UTF-8
+Roxygen: list(markdown = TRUE)
+RoxygenNote: 7.3.2
+Imports: magrittr, ggplot2, stats
+Suggests: testthat, knitr
+Config/testthat/edition: 3
+Depends: 
+    R (>= 3.5)
+LazyData: true
