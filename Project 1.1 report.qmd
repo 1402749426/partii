@@ -1,0 +1,214 @@
+---
+title: "Statistical Analysis of Height, Weight, and Physical Activity in Adults Aged 26-45"
+author: "Yitao Cai"
+date: "2025-10-29"
+format: 
+  html:
+    toc: true
+    theme: default
+    self-contained: true
+crossref:  
+  fig-title: Figure  
+  tbl-title: Table
+params:
+  data_file: "project2025.csv"  
+---
+
+```{r setup, include=FALSE}
+# Setup chunk: Load libraries and suppress warnings
+library(knitr)
+library(kableExtra)
+library(ggplot2)
+library(dplyr)  # For data manipulation if needed
+opts_chunk$set(echo = FALSE, message = FALSE, warning = FALSE, fig.width = 6, fig.height = 4)
+
+```
+
+# Introduction
+
+This report examines three research questions using data from `project2025.csv` on 1000 adults :
+
+(1) Is there a linear relationship between height and weight? 
+
+(2) Is the average height the same for males and females (assuming equal variances)? 
+
+(3) Is there any association between gender and physical activity levels?
+
+Analyses employed linear regression (lm()), two-sample t-tests (t.test()), and chi-square tests (chisq.test()) in R, with assumptions checked via graphical and numerical summaries. At a $5%$ significance level, results reveal a significant linear relationship between height and weight ($p < 0.001$), significant gender differences in average height ($p < 0.001$), and no significant association between gender and physical activity ($p = 0.306$).
+
+These findings can provide a basis for studies comparing sex differences in physical characteristics and health interventions.Comparisons of anthropometric parameters such as height and weight, as well as behavioral factors such as activity levels among different populations, are crucial in public health research. Generally, gender is considered to moderate these factors; therefore, this study conducted a rigorous statistical analysis.
+
+Furthermore, the project automates hypothesis testing, hypothesis checking, and results reporting through wrapper functions to ensure the reproducibility of results. All calculations are performed dynamically to ensure that the reports can be generalized to datasets with the same structure.
+
+The report requires `project 1.2.r` support.
+
+# Methodology
+
+## Data Description
+
+The dataset comprises 1000 individuals with variables: ID (identifier), gender (Male/Female), height (cm, continuous), weight (kg, continuous), and phys (factor: None, Moderate, Intense).
+
+## Statistical Tests
+
+Research Question 1:
+
+Establish a simple linear regression model of weight and height
+
+Null Hypothesis ($H_0$): $\beta_1 = 0$ No linear relationship.
+
+Alternative Hypothesis ($H_1$): $\beta_1 \neq 0$.
+
+Assumptions: Linearity, independence, homoscedasticity, normality of residuals.
+
+Research Question 2:
+
+Independent two-sample t-test:
+
+$H_0$: $\mu_{\text{male}} = \mu_{\text{female}}$ Equal means.
+
+$H_1$: $\mu_{\text{male}} \neq \mu_{\text{female}}$.
+
+Assumptions: Normality, equal variances.
+
+Research Question 3:
+
+Perform a chi-square test of independence on the sex-physical contingency table.
+
+Null Hypothesis $H_0$: Sex and physical characteristics are independent.
+
+Hypothesis $H_1$: Sex and physical characteristics are correlated.
+
+Hypothesis: Expected frequency ≥ 5.
+
+The report uses scatter plots to analyze question 1, histograms to analyze question 2, and bar charts/contingency tables to analyze question 3. The custom R function used in the report, derived from an external script, is responsible for execution and programmatically returns p-values, decisions, and conclusions. Ensure report reproducibility and visualize using the ggplot2 package, and validate using the stats package. The code block runs in an invisible manner, automatically populating the results.The r script comes from part 2 of the assignment.
+
+```{r}
+# Load data dynamically from parameter
+data <- read.csv(params$data_file, stringsAsFactors = FALSE)
+data$gender <- factor(data$gender, levels = c("Male", "Female"))
+data$phys <- factor(data$phys, levels = c("None", "Moderate", "Intense"))
+
+# Sample size
+n_obs <- nrow(data)
+```
+
+# Results
+
+```{r run-tests, include=FALSE}
+# Source the analysis script containing wrappers (assumed in same directory)
+source("Project 1.2.R")
+
+# Load data dynamically from parameter
+data <- read.csv(params$data_file, stringsAsFactors = FALSE)
+data$gender <- factor(data$gender, levels = c("Male", "Female"))
+data$phys <- factor(data$phys, levels = c("None", "Moderate", "Intense"))
+
+# Run tests and capture results (suppress output, no plot_dir needed)
+suppressMessages(suppressWarnings({
+  hw_res <- height_weight_test(data)  
+  gh_res <- gender_height_test(data)  
+  ga_res <- gender_activity_test(data)  
+}))
+
+# Extract key metrics for inline use (keep as is)
+corr_coef <- round(cor(data$height, data$weight), 3)
+male_mean_h <- round(mean(data[data$gender == "Male", "height"], na.rm = TRUE), 2)
+female_mean_h <- round(mean(data[data$gender == "Female", "height"], na.rm = TRUE), 2)
+lm_slope <- round(coef(lm(weight ~ height, data))[2], 3)
+cont_table <- table(data$gender, data$phys)
+```
+
+@tbl-results summarizes the results across Research Question.
+
+```{r}
+#| label: tbl-results
+#| tbl-cap: "Test Results" 
+
+
+# Generate formatted table
+results_table <- data.frame(
+  Research_Question = c("Height-Weight Linear Relationship", "Gender Differences in Height", "Gender-Activity Association"),
+P_Value = c(format.pval(hw_res$p_value, digits = 4, eps = 2.2e-16), 
+              format.pval(gh_res$p_value, digits = 4, eps = 2.2e-16), 
+              format.pval(ga_res$p_value, digits = 4, eps = 2.2e-16)),
+  Decision = c(hw_res$decision, gh_res$decision, ga_res$decision),
+  Conclusion = c(hw_res$conclusion, gh_res$conclusion, ga_res$conclusion)
+)
+
+kable(results_table, 
+      col.names = c("Research Question", "P-Value", "Decision (α=0.05)", "Conclusion"),
+      caption = "Summary of Statistical Test Results", 
+      booktabs = TRUE, 
+      escape = FALSE) %>%
+  kable_styling(bootstrap_options = c("striped", "hover"), full_width = FALSE) %>%
+  row_spec(0, bold = TRUE)
+```
+
+## RQ1:Linear Relationship Between Height and Weight
+The correlation coefficient is `r corr_coef`, indicating a moderate positive association.
+
+The fitted model yields a slope of $\hat{\beta_1} = r lm_slope$ (p \< 0.001).
+
+We `r hw_res$decision` the null hypothesis. As per the automated conclusion: `r hw_res$conclusion`.
+
+As shown in @fig-scatter, the scatter plot of weight versus height exhibits a moderately positive linear trend, with data points clustered near the fitted regression line, and a slope ≈ 0.4 kg/cm. The data points are positively correlated upwards along the blue lm fitted line, with weight increasing from ~50-80 kg as height increases from 160-190 cm. The scatter is low, with no significant nonlinearity or outliers, and the confidence interval is narrow. The narrow confidence interval and lack of curvature validate the linear hypothesis, confirm a significant correlation (p < 0.001), and reject the null hypothesis. This visualization suggests that height is a reliable predictor of weight in this adult group.
+
+
+
+```{r}
+#| label: fig-scatter
+#| fig-cap: "fig1"
+
+print(hw_res$plot)
+
+```
+
+
+
+
+
+## RQ2: Average Height by Gender
+
+Mean heights are `r male_mean_h` cm for males and `r female_mean_h` cm for females (difference: `r round(male_mean_h - female_mean_h, 2)` cm). The t-test yields p \< 0.001, so we `r gh_res$decision` the null hypothesis. Automated conclusion: `r gh_res$conclusion`.
+
+@fig-hist shows the height distribution by sex, exhibiting a clear bimodal pattern. The male height distribution curve shifts to the right, with an average of approximately 178 cm, while the female height distribution curve shifts to the right, with an average of approximately 168 cm. The histograms for each group approximately follow a normal distribution, supporting the homogeneity of variance assumption of the t-test. This visual separation highlights significant sex differences (p < 0.001), consistent with the rejection of the null hypothesis, and underscores the physiological differences present in the sample.
+
+```{r}
+#| label: fig-hist
+#| fig-cap: "hist 1"
+print(gh_res$plot)
+```
+
+
+
+## RQ3: Association Between Gender and Physical Activity
+
+The contingency @tbl-contingency shows distributions:
+
+```{r}
+#| label: tbl-contingency
+#| tbl-cap: "table contingency"
+kable(cont_table, 
+      col.names = c("None", "Moderate", "Intense"),
+      caption = "Contingency Table: Gender vs. Physical Activity", 
+      booktabs = TRUE) %>%
+  kable_styling(full_width = FALSE)
+```
+
+The chi-square test gives p = `r round(ga_res$p_value, 4)`, so we `r ga_res$decision` the null hypothesis. Automated conclusion: `r ga_res$conclusion`.
+
+@fig-bar shows the frequency of physical activity levels across sexes, with moderate-intensity activity dominating in both, followed by high-intensity activity, and finally inactivity. The nearly overlapping bars indicate similar proportions between the sexes, consistent with the contingency table, and confirm the independence hypothesis, with all expected frequencies >5. This lack of difference visually reinforces the failure to reject the null hypothesis (p = 0.306), suggesting that activity patterns in the dataset are not sex-dependent.
+
+```{r}
+#| label: fig-bar
+#| fig-cap: "bar 1"
+print(ga_res$plot)
+```
+
+
+
+# Conclusion
+
+This parametric analysis based on the r parameter `project2025.csv` (n=1000) confirms key physiological patterns in adults aged 26–45 years: a significant linear relationship exists between height and weight, with a significant sex difference in mean height (178 cm for men and 168 cm for women). Conversely, no significant association was found between sex and physical activity level (p = 0.306), indicating that physical activity distribution in this population is largely independent of sex.
+
+These findings support the development of targeted public health strategies, such as adjusting exercise and fitness based on sex to optimize nutritional recommendations. Future extended studies could employ more complex models or longitudinal study designs. Further in-depth analysis could be conducted by obtaining more detailed physical data from more categorized populations.
